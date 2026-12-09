@@ -1,0 +1,69 @@
+name: CI
+
+# Lint, tipos e build de tudo. Roda sozinha a cada push e a cada pull request.
+#
+# Os testes automáticos ficaram para uma etapa seguinte: quando entrarem, a
+# vaga é um job "api" com o serviço mongo:7, como os scripts de teste do
+# package.json previam.
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+# Um push novo no mesmo ramo cancela a execução anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "24.16.0"
+  PNPM_VERSION: "9.15.0"
+
+jobs:
+  lint:
+    name: Lint e tipos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+      - name: Compilar o pacote compartilhado
+        run: pnpm --filter @{{SIGLA}}/shared build && pnpm theme
+      # Na esteira o lint só confere (local, `pnpm lint` ainda corrige sozinho).
+      - name: Lint da API, do site e do painel
+        run: pnpm lint:ci
+      - name: Tipos de todos os apps
+        run: pnpm typecheck
+
+  build:
+    name: Build dos três apps
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm --filter @{{SIGLA}}/shared build && pnpm theme && pnpm build
+        env:
+          # O build do Next precisa destas: valores de CI, nada de produção.
+          NEXT_PUBLIC_API_URL: http://localhost:3333/api
+          API_INTERNAL_URL: http://localhost:3333/api
+          NEXT_PUBLIC_API_KEY: ci_app_key_0123456789abcdef
+          API_KEY: ci_app_key_0123456789abcdef
+          SESSION_SECRET: ci-session-secret-0123456789abcdef
+          NEXT_PUBLIC_WEB_URL: http://localhost:3000

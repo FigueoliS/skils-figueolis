@@ -1,0 +1,134 @@
+# {{NAME}} — stack de desenvolvimento. Cada app lê só o .env do próprio app.
+services:
+  db:
+    image: mongo:7
+    container_name: {{SNAKE}}_db_dev
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: {{DB}}
+    ports: ["27017:27017"]
+    volumes:
+      - mongodb_data_dev:/data/db
+      - ./.docker/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
+    command: mongod --bind_ip_all
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks: [{{SNAKE}}_network_dev]
+    attach: false
+
+  mail:
+    image: axllent/mailpit:latest
+    container_name: {{SNAKE}}_mail_dev
+    restart: unless-stopped
+    environment:
+      MP_MAX_MESSAGES: 500
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    ports: ["1025:1025", "8025:8025"]
+    networks: [{{SNAKE}}_network_dev]
+
+  api:
+    build: { context: ./apps/api, dockerfile: Dockerfile }
+    container_name: {{SNAKE}}_api_dev
+    restart: unless-stopped
+    entrypoint: .docker/entrypoint.api.sh
+    env_file: [./apps/api/.env]
+    environment:
+      NODE_ENV: development
+      PORT: 3333
+      MONGODB_URI: mongodb://db:27017/
+      MONGODB_DATABASE: {{DB}}
+      SMTP_HOST: mail
+      SMTP_PORT: 1025
+      APP_API_KEY: app_dev_0123456789abcdef0123456789abcdef
+      SEED_ENABLED: "${SEED_ENABLED:-true}"
+      CORS_ORIGINS: http://localhost:3000,http://localhost:3001
+      ADMIN_PUBLIC_URL: http://localhost:3001
+      WEB_PUBLIC_URL: http://localhost:3000
+    ports: ["3333:3333"]
+    volumes: [".:/home/node/app"]
+    depends_on:
+      db: { condition: service_healthy }
+      mail: { condition: service_started }
+    networks: [{{SNAKE}}_network_dev]
+
+  web:
+    build: { context: ./apps/web, dockerfile: Dockerfile }
+    container_name: {{SNAKE}}_web_dev
+    restart: unless-stopped
+    entrypoint: .docker/entrypoint.web.sh
+    env_file: [./apps/web/.env]
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      NEXT_PUBLIC_API_URL: http://localhost:3333/api
+      API_INTERNAL_URL: http://api:3333/api
+      API_KEY: app_dev_0123456789abcdef0123456789abcdef
+      WATCHPACK_POLLING: "true"   # WSL2/bind mount
+      CHOKIDAR_USEPOLLING: "true"
+    ports: ["3000:3000"]
+    volumes: [".:/home/node/app"]
+    depends_on: [api]
+    networks: [{{SNAKE}}_network_dev]
+
+  admin:
+    build: { context: ./apps/admin, dockerfile: Dockerfile }
+    container_name: {{SNAKE}}_admin_dev
+    restart: unless-stopped
+    entrypoint: .docker/entrypoint.admin.sh
+    env_file: [./apps/admin/.env]
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      API_INTERNAL_URL: http://api:3333/api
+      NEXT_PUBLIC_API_URL: http://localhost:3333/api
+      NEXT_PUBLIC_WEB_URL: http://localhost:3000
+      API_KEY: app_dev_0123456789abcdef0123456789abcdef
+      WATCHPACK_POLLING: "true"
+      CHOKIDAR_USEPOLLING: "true"
+    ports: ["3001:3001"]
+    volumes: [".:/home/node/app"]
+    depends_on: [api]
+    networks: [{{SNAKE}}_network_dev]
+
+  # docker compose run --rm seed [--force]
+  seed:
+    build: { context: ./apps/api, dockerfile: Dockerfile }
+    container_name: {{SNAKE}}_seed_dev
+    profiles: [seed]
+    restart: "no"
+    entrypoint: .docker/entrypoint.seed.sh
+    env_file: [./apps/api/.env]
+    environment:
+      NODE_ENV: development
+      MONGODB_URI: mongodb://db:27017/
+      MONGODB_DATABASE: {{DB}}
+      SMTP_HOST: mail
+      SMTP_PORT: 1025
+      APP_API_KEY: app_dev_0123456789abcdef0123456789abcdef
+      MAIL_ON_SEED: "false"
+      CACHE_VERBOSE: "false"
+    volumes: [".:/home/node/app"]
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [{{SNAKE}}_network_dev]
+
+  # Opcional (módulo billing): docker compose --profile billing up
+  # stripe:
+  #   image: stripe/stripe-cli:latest
+  #   profiles: [billing]
+  #   command: listen --api-key ${STRIPE_SECRET_KEY} --forward-to http://api:3333/api/billing/webhook
+  #   depends_on: [api]
+  #   networks: [{{SNAKE}}_network_dev]
+
+volumes:
+  mongodb_data_dev:
+    driver: local
+
+networks:
+  {{SNAKE}}_network_dev:
+    driver: bridge

@@ -1,0 +1,20 @@
+# {{NAME}} — front isolado (a API é externa; ajuste API_INTERNAL_URL).
+services:
+  app:
+    build: { context: ., dockerfile: Dockerfile }
+    container_name: {{SNAKE}}_front_dev
+    restart: unless-stopped
+    entrypoint: .docker/entrypoint.front.sh
+    env_file: [./.env]
+    environment:
+      NODE_ENV: development
+      WATCHPACK_POLLING: "true"   # WSL2/bind mount
+      CHOKIDAR_USEPOLLING: "true"
+    ports: ["${PORT:-3000}:${PORT:-3000}"]
+    volumes: [".:/home/node/app"]
+    networks: [{{SNAKE}}_network_dev]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+networks:
+  {{SNAKE}}_network_dev:
+    driver: bridge

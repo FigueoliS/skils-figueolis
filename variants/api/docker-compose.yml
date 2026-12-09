@@ -1,0 +1,77 @@
+# {{NAME}} — API isolada. db + mail + api.
+services:
+  db:
+    image: mongo:7
+    container_name: {{SNAKE}}_db_dev
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: {{DB}}
+    ports: ["27017:27017"]
+    volumes:
+      - mongodb_data_dev:/data/db
+      - ./.docker/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
+    command: mongod --bind_ip_all
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks: [{{SNAKE}}_network_dev]
+    attach: false
+
+  mail:
+    image: axllent/mailpit:latest
+    container_name: {{SNAKE}}_mail_dev
+    restart: unless-stopped
+    environment:
+      MP_MAX_MESSAGES: 500
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    ports: ["1025:1025", "8025:8025"]
+    networks: [{{SNAKE}}_network_dev]
+
+  api:
+    build: { context: ., dockerfile: Dockerfile }
+    container_name: {{SNAKE}}_api_dev
+    restart: unless-stopped
+    entrypoint: .docker/entrypoint.api.sh
+    env_file: [./.env]
+    environment:
+      NODE_ENV: development
+      PORT: 3333
+      MONGODB_URI: mongodb://db:27017/
+      MONGODB_DATABASE: {{DB}}
+      SMTP_HOST: mail
+      SMTP_PORT: 1025
+      SEED_ENABLED: "${SEED_ENABLED:-true}"
+    ports: ["3333:3333"]
+    volumes: [".:/home/node/app"]
+    depends_on:
+      db: { condition: service_healthy }
+      mail: { condition: service_started }
+    networks: [{{SNAKE}}_network_dev]
+
+  seed:
+    build: { context: ., dockerfile: Dockerfile }
+    container_name: {{SNAKE}}_seed_dev
+    profiles: [seed]
+    restart: "no"
+    entrypoint: .docker/entrypoint.seed.sh
+    env_file: [./.env]
+    environment:
+      NODE_ENV: development
+      MONGODB_URI: mongodb://db:27017/
+      MONGODB_DATABASE: {{DB}}
+      SMTP_HOST: mail
+      SMTP_PORT: 1025
+    volumes: [".:/home/node/app"]
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [{{SNAKE}}_network_dev]
+
+volumes:
+  mongodb_data_dev:
+networks:
+  {{SNAKE}}_network_dev:
+    driver: bridge

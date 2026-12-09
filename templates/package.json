@@ -1,0 +1,36 @@
+{
+  "name": "{{SLUG}}",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "up": "docker compose up --build",
+    "up:d": "docker compose up -d --build",
+    "down": "docker compose down",
+    "reset": "docker compose down -v && docker compose up --build",
+    "logs": "docker compose logs -f api",
+    "seed": "docker compose run --rm seed",
+    "seed:reset": "docker compose run --rm seed --force",
+    "dev": "pnpm --filter @{{SIGLA}}/shared build && pnpm -r --parallel start:dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "shared:build": "pnpm --filter @{{SIGLA}}/shared build",
+    "shared:watch": "pnpm --filter @{{SIGLA}}/shared start:dev",
+    "theme": "node scripts/theme.mjs",
+    "lint:ci": "pnpm --filter @{{SIGLA}}/api lint:ci && pnpm --filter @{{SIGLA}}/web lint && pnpm --filter @{{SIGLA}}/admin lint",
+    "typecheck": "pnpm --filter @{{SIGLA}}/api typecheck && pnpm --filter @{{SIGLA}}/web exec tsc --noEmit && pnpm --filter @{{SIGLA}}/admin exec tsc --noEmit"
+  },
+  "devDependencies": {
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "sucrase": "3.35.0",
+      "fast-glob": "3.3.2",
+      "@nodelib/fs.walk": "1.2.8",
+      "@nodelib/fs.scandir": "2.1.5"
+    }
+  }
+}
