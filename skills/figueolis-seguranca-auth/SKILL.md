@@ -38,7 +38,7 @@ Toda rota exige `X-Api-Key` (`APP_API_KEY`) via `ApiKeyGuard` global, exceto `@S
 - Headers de segurança nos Next (`X-Frame-Options: DENY`, `nosniff`, `no-referrer`, `no-store`, `noindex`).
 - `ValidationPipe` com `whitelist + forbidNonWhitelisted`; zod revalida tudo no servidor.
 - Segredos de exemplo em produção = **erro fatal no boot** (`change-me`, `0123456789abcdef`, `fedcba9876543210`). Gerar: `openssl rand -hex 32`.
-- Cron/webhook protegidos: `CRON_SECRET` para `billing/cron/reminders`; assinatura Stripe via `rawBody`.
+- Cron/webhook protegidos: `CRON_SECRET` para `billing/cron/reminders`; assinatura Stripe via `rawBody` (com o hub de webhooks, o secret é o compartilhado com o hub: ver `figueolis-billing-stripe`).
 - Sem Redis: cache LRU por processo; nada sensível em cache.
 
 ## LGPD / privacidade

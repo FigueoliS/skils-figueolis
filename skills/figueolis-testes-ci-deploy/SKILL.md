@@ -41,5 +41,5 @@ Projeto **separado** em `e2e/` (não entra no pnpm install nem no Docker; `npm -
 Três projetos Vercel, um por app, mesmo repo:
 - **Next (web/admin)** `vercel.json`: `framework: nextjs`, `installCommand: cd ../.. && npx -y pnpm@9.15.0 install --frozen-lockfile --prod=false`, `buildCommand: cd ../.. && pnpm --filter @<sigla>/shared build && pnpm --filter @<sigla>/<app> build`.
 - **API**: serverless. `apps/api/api/index.js` carrega o `dist/serverless` (que usa `createApp()` sem `listen`); `vercel.json` da API roteia tudo para essa função. Cron (lembretes de cobrança) via `billing/cron/reminders` + `CRON_SECRET`.
-- Produção: Mongo gerenciado (índices criados pelo `mongo-init.js` rodado à mão/migração, pois `autoIndex` está off), `NODE_ENV=production`, chaves novas (`openssl rand -hex 32`), `CORS_ORIGINS` com as URLs reais, Stripe live, SMTP real.
+- Produção: Mongo gerenciado (índices criados pelo `mongo-init.js` rodado à mão/migração, pois `autoIndex` está off), `NODE_ENV=production`, chaves novas (`openssl rand -hex 32`), `CORS_ORIGINS` com as URLs reais, Stripe live (webhook via `stripe-webhook-hub`, ver `figueolis-billing-stripe`), SMTP real.
 - Ordem de deploy: API primeiro, depois web/admin com `API_INTERNAL_URL` apontando para ela.
