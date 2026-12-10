@@ -35,7 +35,7 @@ Handler idempotente (Stripe reenvia) e tolerante a ordem de chegada; `reconcile`
 Todos os apps compartilham UMA conta Stripe e UM endpoint na Stripe: o app `stripe-webhook-hub` (repo `figueolis/stripe-webhook-hub`, Nest stateless) em `POST /api/webhook`. Ele valida a assinatura com o seu `STRIPE_WEBHOOK_SECRET`, escolhe o(s) destino(s) e reencaminha.
 
 **Contrato**
-- Roteamento: `metadata.app` do objeto do evento (igual à sigla minúscula do app, ver regra abaixo); fallback: mapa price id -> app em `PRICE_APP_MAP`; sem dono => broadcast para todos os destinos.
+- Roteamento: `metadata.app` do objeto do evento (igual à sigla minúscula do app, ver regra abaixo); sem dono => broadcast para todos os destinos.
 - Encaminha o MESMO corpo cru para `POST /api/billing/webhook` de cada API, com `Stripe-Signature: t=<unix>,v1=HMAC-SHA256(secretDoDestino, "${t}.${rawBody}")`.
 - Qualquer destino falhou => o hub responde **502** e a Stripe reenvia. Por isso o handler da API TEM que ser idempotente (`billing-event`).
 - Destinos no hub: env `TARGETS` = JSON `[{"app":"ma","url":"https://api.ma.com/api/billing/webhook","secretEnv":"HUB_SECRET_MA"}]`.
@@ -48,7 +48,7 @@ Todos os apps compartilham UMA conta Stripe e UM endpoint na Stripe: o app `stri
 1. API: `BILLING_APP_ID` + metadata nas 3 criações (Checkout, subscription_data, customer); teste unitário que confere o metadata.
 2. Gerar o secret: `openssl rand -hex 32`; gravá-lo como `STRIPE_WEBHOOK_SECRET` da API.
 3. Hub: env `HUB_SECRET_<SIGLA>` com o mesmo valor e nova entrada em `TARGETS` (`app`, `url`, `secretEnv`).
-4. Se houver assinaturas/customers antigos sem metadata: adicionar o price id em `PRICE_APP_MAP`.
+4. Preços/planos criados pelo admin do app também gravam `metadata.app` (product e price); o hub não tem mapa de price.
 5. Redeploy do hub e da API; reenviar um evento de teste e conferir 200 no hub e o `billing-event` gravado.
 6. Documentar no `BILLING.md`/`DEPLOYMENT.md` do produto.
 
