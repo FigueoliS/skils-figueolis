@@ -12,6 +12,7 @@ Padrão único dos projetos Figueolis's (`registration-system`, `inquilino-certo
 | `skills/figueolis-api-nestjs` | API NestJS/Mongo: módulos, aliases, guards, cache, validação |
 | `skills/figueolis-frontend-nextjs` | Next 14, sessão httpOnly, Server Actions, **layout padrão (Shell)** |
 | `skills/figueolis-design-tema` | Tema claro/escuro, tokens, classes de UI |
+| `skills/figueolis-ux-ui` | **Marca (o F e o sol)**, estados obrigatórios de tela, formulários, avisos, acessibilidade, texto de interface |
 | `skills/figueolis-docker` | Dockerfile, compose, entrypoints, mongo-init |
 | `skills/figueolis-seguranca-auth` | JWT, permissões, cripto, rate limit, LGPD |
 | `skills/figueolis-testes-ci-deploy` | Jest/Vitest/Playwright/Cypress, CI, Vercel |
@@ -19,9 +20,11 @@ Padrão único dos projetos Figueolis's (`registration-system`, `inquilino-certo
 | `templates/` | Projeto-base **genérico** com placeholders (`{{SLUG}} {{SNAKE}} {{SIGLA}} {{NAME}} {{DB}}`): monorepo, api, web, admin, shared, docker, CI |
 | `new-project.sh` | Gera um projeto novo a partir de `templates/` |
 
+`figueolis-design-tema` e `figueolis-ux-ui` andam juntas: a primeira diz com o que desenhar (cores, tokens, classes), a segunda diz como decidir a tela e como o texto fala. A marca em SVG fica em `skills/figueolis-ux-ui/marca/`.
+
 ## Como carregar como contexto
 - **Instalar como skills** (Claude Code as descobre pelo `description`):
-  `./install.sh` (global) ou `./install.sh ../meu-projeto` (só no projeto).
+`./install.sh` (global) ou `./install.sh ../meu-projeto` (só no projeto).
 - **Pontual numa conversa**: peça "leia `../skils-figueolis/skills/figueolis-stack/SKILL.md`" e as que precisar.
 - **Projeto novo**: `./new-project.sh meu-app ma "Meu App" MeuApp ../meu-app [full|api|admin|web]` (full = monorepo front+back; api/admin/web = isolado, sem `apps/`), ou peça "crie o projeto seguindo `../skils-figueolis`" (o Claude replica `templates/` sem copiar de outros projetos).
 
