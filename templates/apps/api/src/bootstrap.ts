@@ -3,6 +3,7 @@ import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { ValidationPipe } from "@nestjs/common";
 import { WINSTON_MODULE_NEST_PROVIDER } from "nest-winston";
+import helmet from "helmet";
 import { AppModule } from "./app.module";
 import { configService } from "@config/config.service";
 import { setupSwagger } from "@config/swagger.config";
@@ -28,6 +29,19 @@ export async function createApp(): Promise<NestExpressApplication> {
  */
 export function configureApp(app: NestExpressApplication): NestExpressApplication {
   app.setGlobalPrefix("api");
+
+  // Sem X-Powered-By; helmet adiciona nosniff, X-Frame-Options e Referrer-Policy.
+  // CSP desligada: a API só devolve JSON (e o Swagger, que precisa de scripts inline).
+  // Não mexe no body: rawBody do webhook e CORS seguem como antes.
+  app.disable("x-powered-by");
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+      frameguard: { action: "deny" },
+      referrerPolicy: { policy: "no-referrer" },
+      crossOriginResourcePolicy: { policy: "cross-origin" },
+    }),
+  );
 
   // CORS_ORIGINS="https://site.com,https://painel.com". Empty = any origin (dev).
   const origins = (configService.get<string>("CORS_ORIGINS") ?? "")
