@@ -25,14 +25,17 @@ A imagem é só ferramenta. **Código e deps vêm do bind mount** (`.:/home/node
 | `web` | build `apps/web` | 3000; `depends_on: api` |
 | `admin` | build `apps/admin` | 3001; `depends_on: api` |
 | `seed` | build `apps/api` | `profiles: [seed]`, `restart: "no"`; `docker compose run --rm seed --force` |
-| `stripe` | `stripe/stripe-cli` | `profiles: ["billing"]`, `listen --forward-to http://api:3333/api/billing/webhook --events ...` |
+| `stripe-local` | `node:22-alpine` + `tools/stripe-local` | 12111; Stripe falso com estado; entrega webhooks assinados no `hub` |
+| `hub` | build `${HUB_CONTEXT:-../stripe-webhook-hub}` | 3400; hub real de webhooks, `TARGETS` = só a API do projeto (`http://api:3333/api/billing/webhook`) |
 
 Padrões de cada serviço de app:
 - `container_name: <proj>_<svc>_dev`, `restart: unless-stopped`, `entrypoint: .docker/entrypoint.<svc>.sh`.
 - `env_file: ./apps/<svc>/.env` (**só o dele**) + `environment:` com o que depende da rede Docker (`MONGODB_URI: mongodb://db:27017/`, `SMTP_HOST: mail`, `API_INTERNAL_URL: http://api:3333/api`, URLs públicas, `APP_API_KEY` de dev, `SEED_ENABLED: "${SEED_ENABLED:-true}"`).
 - `ports` + `expose`, `volumes: [".:/home/node/app"]`, rede única `<proj>_network_dev` (bridge), volume `mongodb_data_dev`.
 - Front no WSL2: `WATCHPACK_POLLING=true` e `CHOKIDAR_USEPOLLING=true` (sem polling o watcher não vê mudança em bind mount).
-- `docker-compose.stripe-local.yml` é override: `docker compose -f docker-compose.yml -f docker-compose.stripe-local.yml up -d --build`.
+- `stripe-local` e `hub` fazem parte do stack padrão (`pnpm up`): fluxo `stripe-local -> hub -> api`. A API recebe `STRIPE_API_BASE_URL`, `STRIPE_SECRET_KEY=sk_test_local_...`, `STRIPE_WEBHOOK_SECRET=hub_local_<sigla>_...` (secret hub->app) e `THROTTLE_DISABLED=true`; o hub recebe o `whsec_local_...` que o fake usa para assinar. Tudo só local: os guards da API recusam isso em produção.
+- `env_file` dos apps com `required: false` (o entrypoint copia o `.env.example` no 1º boot).
+- Portas do host configuráveis por env (`HUB_PORT`, `DB_PORT`...) para rodar dois produtos sem conflito.
 
 ## Entrypoints (`.docker/`)
 - **api**: copia `.env.example → .env` se faltar → `pnpm install --force` **na raiz** → apaga `apps/api/dist` e `tsbuildinfo` (dist velho no bind mount faz o tsc não emitir nada) → apaga e recompila `packages/shared` → `cd apps/api && pnpm run start:dev`.
