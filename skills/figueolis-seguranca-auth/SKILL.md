@@ -25,6 +25,15 @@ Toda rota exige `X-Api-Key` (`APP_API_KEY`) via `ApiKeyGuard` global, exceto `@S
 - Nova permissão: entrada em `PERMISSIONS` → `pnpm shared:build` → decorador na rota → condicional na UI/menu.
 - Planos também no banco (`Plans` + Price no Stripe); `SubscriptionGuard` bloqueia acesso sem assinatura/teste.
 
+## Conta delegada (membro de equipe convidado)
+
+Quando um usuário trabalha na conta de outro (ex.: auxiliar de um titular):
+- Guarde o vínculo no usuário (`accountOwnerId`, esparso e indexado) e leve `ownerId`/`ownerEmail` nos claims; o escopo de dados usa o dono efetivo, a autoria continua sendo de quem agiu.
+- A estratégia JWT relê o usuário a cada requisição, então desativar o titular derruba o membro na hora.
+- Convite por e-mail: token aleatório de uso único, só o hash SHA-256 no banco, validade curta, reenvio renova e invalida o link anterior. Rotas públicas de checagem e aceite com `@Throttle`; erros 404 (desconhecido), 410 (usado/cancelado/expirado), 403 (titular inativo).
+- Permissão de gerenciar a equipe só para o titular; o membro não a recebe. Ao remover, anonimize o e-mail para liberar o endereço.
+- Índices novos vão no schema e em `.docker/mongo-init.js`.
+
 ## Criptografia de dados pessoais
 - **AES-256-GCM** em repouso para CPF, RG, nascimento, endereço, fiador, referência, anexos (lista em `ENCRYPTED_FIELD_PATHS` no shared). `ENCRYPTION_KEY` = 32 bytes hex.
 - **Blind index HMAC-SHA256** (`BLIND_INDEX_KEY`, 32 bytes hex) para busca/unicidade por CPF sem decifrar (`cpfBlindIndex`).
