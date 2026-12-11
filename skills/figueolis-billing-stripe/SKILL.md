@@ -26,7 +26,7 @@ Eventos tratados: `checkout.session.*`, `customer.subscription.*`, `invoice.*`, 
 Handler idempotente (Stripe reenvia) e tolerante a ordem de chegada; `reconcile`/`sync` corrigem divergências.
 
 ## Desenvolvimento local
-- **Fake sem conta Stripe**: `pnpm stripe:up | stripe:test | stripe:down | stripe:logs` (override `docker-compose.stripe-local.yml`, código em `tools/stripe-local/{server,scenarios}.mjs`, **zero dependências**, rotas `/__control/*`). A API usa `STRIPE_API_BASE_URL` (só dev) e `THROTTLE_DISABLED=true` (só fora de produção). Banco do fake: `<Banco>_stripe_local`.
+- **Fake sem conta Stripe**: `pnpm stripe:up | stripe:test | stripe:down | stripe:logs` (parte do `docker-compose.yml` padrão, entrega no hub local em `hub:3400/api/webhook`, código em `tools/stripe-local/{server,scenarios}.mjs`, **zero dependências**, rotas `/__control/*`). A API usa `STRIPE_API_BASE_URL` (só dev) e `THROTTLE_DISABLED=true` (só fora de produção). `pnpm up` já sobe fake + hub; `STRIPE_WEBHOOK_SECRET` local é o secret hub->app (`hub_local_<sigla>_...`).
 - **Stripe CLI real**: `STRIPE_SECRET_KEY=sk_test_... docker compose --profile billing up stripe`; copie o `whsec_...` do log para `STRIPE_WEBHOOK_SECRET` em `apps/api/.env`.
 - Chave `sk_test_` ⇒ `billing/config` devolve `mode: "test"` e o painel mostra o banner de pagamento simulado.
 - Nunca commitar `sk_live_`/`whsec_`.
