@@ -34,12 +34,14 @@ Toda rota exige `X-Api-Key` (`APP_API_KEY`) via `ApiKeyGuard` global, exceto `@S
 - Anexos: validar magic bytes (não confiar no mime), SHA-256, limite 4 MB/arquivo, 12 MB total, 8 arquivos.
 
 ## Hardening
-- `helmet` na API; CORS restrito por `CORS_ORIGINS` em produção.
-- Headers de segurança nos Next (`X-Frame-Options: DENY`, `nosniff`, `no-referrer`, `no-store`, `noindex`).
+- `helmet` **ativo** na API (`configureApp`): nosniff, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, sem `X-Powered-By`; CSP **desligada** na API (só JSON e Swagger). Não usar `app.use(json())`: quebra o `rawBody`. Coberto por `test/unit/bootstrap.spec.ts` (headers, CORS, rawBody). CORS restrito por `CORS_ORIGINS` em produção.
+- Flags só de dev (`THROTTLE_DISABLED`, `SEED_ENABLED`) são **ignoradas com `NODE_ENV=production`** via `@config/env-flags` (`isThrottleDisabled`, `isSeedEnabled`), com teste unitário. Todo código que as lê usa o helper, nunca `process.env` direto; se o projeto tem seed no boot, ele loga aviso e não roda em produção (e tem spec disso).
+- Headers de segurança nos Next (`X-Frame-Options: DENY`, `nosniff`, `no-referrer`, `no-store`, `noindex`, `Permissions-Policy`) e `Content-Security-Policy-Report-Only` com a origem da API em `connect-src`. **Promover a CSP**: publique, confira o console do navegador (checkout, vídeo, formulário) e, sem violações, troque a chave para `Content-Security-Policy`. O Next injeta script inline sem nonce, então `script-src` mantém `'unsafe-inline'`.
+- `robots.ts`: admin com `disallow: /`; web com `allow: /` e rotas privadas em `disallow`, `sitemap` só se `NEXT_PUBLIC_SITE_URL` existir.
 - `ValidationPipe` com `whitelist + forbidNonWhitelisted`; zod revalida tudo no servidor.
 - Segredos de exemplo em produção = **erro fatal no boot** (`change-me`, `0123456789abcdef`, `fedcba9876543210`). Gerar: `openssl rand -hex 32`.
-- Cron/webhook protegidos: `CRON_SECRET` para `billing/cron/reminders`; assinatura Stripe via `rawBody`.
+- Cron/webhook protegidos: `CRON_SECRET` para `billing/cron/reminders`; assinatura Stripe via `rawBody` (com o hub de webhooks, o secret é o compartilhado com o hub: ver `figueolis-billing-stripe`).
 - Sem Redis: cache LRU por processo; nada sensível em cache.
 
 ## LGPD / privacidade
-Página `/privacidade` no admin, consentimento explícito (`consent.allowsWhatsappContact`, aceite de termos no signup), `NEXT_PUBLIC_PRIVACY_EMAIL`, exclusão controlada por permissão (`*.delete`), auditoria de acesso a dado pessoal.
+Página `/privacidade` **só no admin**; o web não a replica e aponta para ela com `NEXT_PUBLIC_PRIVACY_URL` (ex.: `https://painel.../privacidade`). Também: consentimento explícito (`consent.allowsWhatsappContact`, aceite de termos no signup), `NEXT_PUBLIC_PRIVACY_EMAIL`, exclusão controlada por permissão (`*.delete`), auditoria de acesso a dado pessoal.

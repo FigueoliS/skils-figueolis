@@ -118,6 +118,7 @@ services:
     networks: [{{SNAKE}}_network_dev]
 
   # Opcional (módulo billing): docker compose --profile billing up
+  # (local fala direto com a API; em produção o webhook chega pelo hub stripe-webhook-hub)
   # stripe:
   #   image: stripe/stripe-cli:latest
   #   profiles: [billing]

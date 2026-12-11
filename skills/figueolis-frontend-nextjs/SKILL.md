@@ -40,7 +40,7 @@ Aliases: `@/*`, `@lib/*`, `@components/*`, `@<sigla>/shared`.
 4. `middleware.ts` do admin: rotas públicas listadas em `PUBLIC_ROUTES`; **página pública nova precisa entrar ali**.
 5. Filtros de listagem ficam **na URL** (searchParams), nunca em estado de componente.
 6. Validação: mesmo schema zod do shared no cliente (`zodResolver`) e na API. Regras de negócio e permissões vêm do shared (`hasPermission`), nunca reimplementadas.
-7. Páginas com dado pessoal: headers `Cache-Control: no-store, private`, `X-Robots-Tag: noindex, nofollow`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer` (em `next.config.mjs`, `poweredByHeader: false`).
+7. Páginas com dado pessoal: headers `Cache-Control: no-store, private`, `X-Robots-Tag: noindex, nofollow`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer` (em `next.config.mjs`, `poweredByHeader: false`). Em web e admin o mesmo arquivo também envia `Permissions-Policy` (`camera=(), microphone=(), geolocation=(), payment=(), usb=()`) e `Content-Security-Policy-Report-Only` (origem da API, via `NEXT_PUBLIC_API_URL`, em `connect-src`; `'unsafe-eval'`/`ws:` só em dev). Depois de publicar e conferir o console sem violações, promova trocando a chave para `Content-Security-Policy`. Acrescente origens (vídeo, Stripe etc.) em `frame-src`/`img-src` conforme o produto. `app/robots.ts`: admin `disallow: /`; web `allow: /` + rotas privadas em `disallow` e `sitemap` se houver `NEXT_PUBLIC_SITE_URL`.
 8. Ações que não podem travar o usuário (ex.: registrar contato WhatsApp) não são aguardadas; envio automático de mensagem é proibido, só link `<a target="_blank">` após consentimento.
 9. Tipos de API vêm de `@<sigla>/shared`; nunca declarar o contrato de novo no front.
 10. Server Components por padrão; `"use client"` só onde há estado/efeito/evento.
@@ -75,7 +75,7 @@ Composição em `components/Shell.tsx`, usada por toda página autenticada: `<Sh
 
 ## Env do front
 - admin: `NODE_ENV, PORT, API_INTERNAL_URL, API_KEY, SESSION_SECRET, NEXT_PUBLIC_API_URL, NEXT_PUBLIC_API_KEY, NEXT_PUBLIC_WEB_URL, NEXT_PUBLIC_PRIVACY_EMAIL, NEXT_PUBLIC_TUTORIAL_VIDEO_URL`.
-- web: `API_INTERNAL_URL, API_KEY, NEXT_PUBLIC_API_URL, NEXT_PUBLIC_API_KEY, NEXT_PUBLIC_PRIVACY_URL`.
+- web: `API_INTERNAL_URL, API_KEY, NEXT_PUBLIC_API_URL, NEXT_PUBLIC_API_KEY, NEXT_PUBLIC_SITE_URL, NEXT_PUBLIC_PRIVACY_URL` (a página `/privacidade` vive só no admin). `API_KEY` do admin é lida no servidor e tem o mesmo valor de `APP_API_KEY` da API.
 - `SESSION_SECRET` padrão de dev contém `change-me`: a API/painel recusam em produção.
 - No build do Next (CI/Vercel) as variáveis acima precisam existir (valores falsos servem no CI).
 

@@ -12,7 +12,7 @@ Template genérico em `templates/` (repo skils-figueolis; placeholders `{{SLUG}}
 src/
 ├── main.ts            # Docker: createApp() + listen(0.0.0.0)
 ├── serverless.ts      # Vercel: createApp() sem listen; api/index.js o exporta
-├── bootstrap.ts       # createApp() e configureApp() (testes e2e usam o mesmo)
+├── bootstrap.ts       # createApp() e configureApp(): helmet, CORS, pipes (testes e2e usam o mesmo)
 ├── app.module.ts      # Config, Winston, Mongoose, Cache, Throttler, guards globais
 ├── configs/           # config.service, env.validation, cache/winston/swagger.config, openapi.cli
 ├── database/seed/     # seed roda ao subir (SEED_ENABLED) e via `pnpm seed`
@@ -40,7 +40,7 @@ Módulos de infraestrutura comuns: `common` (pipes, filters, interfaces), `cache
 
 ## Guards e decorators globais
 - `ApiKeyGuard` global (header `X-Api-Key`, `APP_API_KEY`); `@SkipApiKey()` libera rota.
-- `ThrottlerGuard` global; `@Throttle({...})` por rota; `THROTTLE_DISABLED=true` só fora de produção.
+- `ThrottlerGuard` global; `@Throttle({...})` por rota; `THROTTLE_DISABLED=true` só fora de produção (`skipIf` com `isThrottleDisabled` de `@config/env-flags`; `SEED_ENABLED` segue a mesma regra via `isSeedEnabled`).
 - `HttpCacheInterceptor` global (LRU). Rota com dado pessoal decifrado **precisa** de `@NoCache()`; TTL por rota com `@CacheTTL(ms)`.
 - Controllers admin: `@UseGuards(JwtAuthGuard, SubscriptionGuard, PermissionsGuard)` + `@RequirePermissions(...)`. `@Public()` pula JWT (rotas do site público, que mantêm `ApiKeyGuard` + `@Throttle`).
 - Public controller padrão: `@ApiTags @Public @NoCache @ApiSecurity("app-api-key") @UseGuards(ApiKeyGuard) @Controller("<rota>")`.

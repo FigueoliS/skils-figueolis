@@ -30,3 +30,26 @@ Handler idempotente (Stripe reenvia) e tolerante a ordem de chegada; `reconcile`
 - **Stripe CLI real**: `STRIPE_SECRET_KEY=sk_test_... docker compose --profile billing up stripe`; copie o `whsec_...` do log para `STRIPE_WEBHOOK_SECRET` em `apps/api/.env`.
 - Chave `sk_test_` ⇒ `billing/config` devolve `mode: "test"` e o painel mostra o banner de pagamento simulado.
 - Nunca commitar `sk_live_`/`whsec_`.
+
+## Hub de webhooks
+Todos os apps compartilham UMA conta Stripe e UM endpoint na Stripe: o app `stripe-webhook-hub` (repo `figueolis/stripe-webhook-hub`, Nest stateless) em `POST /api/webhook`. Ele valida a assinatura com o seu `STRIPE_WEBHOOK_SECRET`, escolhe o(s) destino(s) e reencaminha.
+
+**Contrato**
+- Roteamento: `metadata.app` do objeto do evento (igual à sigla minúscula do app, ver regra abaixo); sem dono => broadcast para todos os destinos.
+- Encaminha o MESMO corpo cru para `POST /api/billing/webhook` de cada API, com `Stripe-Signature: t=<unix>,v1=HMAC-SHA256(secretDoDestino, "${t}.${rawBody}")`.
+- Qualquer destino falhou => o hub responde **502** e a Stripe reenvia. Por isso o handler da API TEM que ser idempotente (`billing-event`).
+- Destinos no hub: env `TARGETS` = JSON `[{"app":"ma","url":"https://api.ma.com/api/billing/webhook","secretEnv":"HUB_SECRET_MA"}]`.
+- Na API nada muda: mesmo controller, mesmo `constructEvent` sobre `rawBody`. Só `STRIPE_WEBHOOK_SECRET` passa a ser o **secret compartilhado com o hub** (`openssl rand -hex 32`; no hub vira `HUB_SECRET_<SIGLA>`), não mais o `whsec_` da Stripe.
+- O endpoint continua aceitando assinatura Stripe real: trocar o `STRIPE_WEBHOOK_SECRET` de volta para o `whsec_` e apontar o endpoint da Stripe para a API = rollback (modo direto).
+
+**Regra `metadata.app`**: toda API define `export const BILLING_APP_ID = '<sigla minúscula>'` (ex.: `'ma'`) em `billing.constants.ts` e grava `metadata: { app: BILLING_APP_ID }` na Checkout Session (`metadata`), em `subscription_data.metadata` e no `customer` (`stripe.customers.create`). Sem isso o evento cai no fallback por price id ou em broadcast. Nunca escreva a sigla literal em outro lugar.
+
+**Checklist: nova app no hub**
+1. API: `BILLING_APP_ID` + metadata nas 3 criações (Checkout, subscription_data, customer); teste unitário que confere o metadata.
+2. Gerar o secret: `openssl rand -hex 32`; gravá-lo como `STRIPE_WEBHOOK_SECRET` da API.
+3. Hub: env `HUB_SECRET_<SIGLA>` com o mesmo valor e nova entrada em `TARGETS` (`app`, `url`, `secretEnv`).
+4. Preços/planos criados pelo admin do app também gravam `metadata.app` (product e price); o hub não tem mapa de price.
+5. Redeploy do hub e da API; reenviar um evento de teste e conferir 200 no hub e o `billing-event` gravado.
+6. Documentar no `BILLING.md`/`DEPLOYMENT.md` do produto.
+
+**Modos test/live**: um hub por modo (secrets e endpoint da Stripe distintos): test com `sk_test_`/`whsec_` de teste e destinos de homologação; live com os de produção. Nunca misture destinos de test e live no mesmo hub. Local: o fake (`tools/stripe-local`) e a Stripe CLI continuam falando direto com a API (modo direto), sem hub.

@@ -26,7 +26,7 @@ Sigla do projeto: 2 letras (`rs`, `ic`). Escopo `@<sigla>/api|web|admin|shared`.
 - **Banco**: MongoDB 7, conexão nomeada, índices em `.docker/mongo-init.js` (produção) e `autoIndex` só fora de produção.
 - **Cache**: LRU em memória do processo com TTL. **Sem Redis.**
 - **Email dev**: Mailpit (`axllent/mailpit`) SMTP 1025 / UI 8025.
-- **Pagamentos**: Stripe (cartão, Pix, boleto), com fake local em `tools/stripe-local`.
+- **Pagamentos**: Stripe (cartão, Pix, boleto), com fake local em `tools/stripe-local`; webhooks via hub `stripe-webhook-hub` (ver `figueolis-billing-stripe`).
 - **Testes**: Jest 29 + ts-jest + supertest (API, 3 projetos unit/int/e2e); Vitest + Testing Library + Playwright (front); Cypress separado em `e2e/` (registration-system).
 - **Qualidade**: ESLint 9 flat config (API), `next lint` (front), Prettier 3.5.
 - **Infra**: Docker Compose (dev), Vercel (deploy: API serverless + 2 Next), GitHub Actions (CI).
