@@ -54,7 +54,7 @@ theme                              node scripts/theme.mjs
 - Dinheiro em **centavos** (`monthlyIncomeCents`), datas ISO/UTC, `TZ=America/Sao_Paulo` na API.
 - Nome de pasta/arquivo da API: `kebab-case` com sufixo de papel: `lead.service.ts`, `lead.admin.controller.ts`, `lead.model.ts`, `lead.schema.ts`, `lead.dto.ts`, `jwt-auth.guard.ts`, `public.decorator.ts`.
 - Componentes React: `PascalCase.tsx`; libs: `kebab-case.ts`.
-- Commits e PRs: CI (lint, typecheck, build) precisa passar.
+- Commits e PRs: CI (lint, typecheck, build) precisa passar. Commits sempre com `git-cz` (ver `figueolis-git-commits`).
 
 ## Docs obrigatórios no repo
 `CLAUDE.md` (visão, comandos, arquitetura, mapa do código, convenções), `README.md` (arquitetura, stack, visual), `AUTHENTICATION.md`, `PERMISSIONS.md`, `DEPLOYMENT.md`; `BILLING.md` e `TESTING.md` quando existirem. Em português.
