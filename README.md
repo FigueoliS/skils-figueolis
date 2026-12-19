@@ -17,6 +17,7 @@ Padrão único dos projetos Figueolis's (`registration-system`, `inquilino-certo
 | `skills/figueolis-seguranca-auth` | JWT, permissões, cripto, rate limit, LGPD |
 | `skills/figueolis-testes-ci-deploy` | Jest/Vitest/Playwright/Cypress, CI, Vercel |
 | `skills/figueolis-billing-stripe` | Assinatura, webhook, Stripe fake local |
+| `skills/figueolis-git-commits` | **Commits com git-cz** (padrão), branch + PR, master protegida, repositório novo na organização |
 | `templates/` | Projeto-base **genérico** com placeholders (`{{SLUG}} {{SNAKE}} {{SIGLA}} {{NAME}} {{DB}}`): monorepo, api, web, admin, shared, docker, CI |
 | `new-project.sh` | Gera um projeto novo a partir de `templates/` |
 
